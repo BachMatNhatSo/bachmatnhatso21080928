@@ -1,0 +1,6 @@
+{
+  "name": "Ver 3.1",
+  "description": "Version 3.1\n- thêm tính năng sửa/xóa thuộc tính \n- thêm chức năng tạo thuộc tính và năng lực cho người dùng\n- các thuộc tính ảnh hưởng liền khi vừa được tạo\n- thông tin thuộc tính nào không thích thì bỏ trống, ví dụ thời hạn, hoặc cách chữa trị k thích thì để trống là dc\nVersion 3.0\n- fix NPC bị rỗng tính cách\n- fix các trạng thái không ổn định, có ảnh hưởng hơn \nVersion 2.9\n- Thay đổi về cơ chế trạng thái của game\n- Hiệu chỉnh lại prompts\n- Fix xoay tua key API\n- Fix quên cập nhật NPC",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

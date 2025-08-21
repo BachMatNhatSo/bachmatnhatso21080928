@@ -1,0 +1,132 @@
+import { Type } from '@google/genai';
+
+// Schema for a single ability within a skill set
+export const abilitySchema = {
+    type: Type.OBJECT,
+    properties: {
+        name: { type: Type.STRING, description: "Tên của chiêu thức (ví dụ: 'Khai Môn')." },
+        description: { type: Type.STRING, description: "Mô tả chi tiết về tác dụng và hậu quả của chiêu thức này." }
+    },
+    required: ['name', 'description']
+};
+
+// Schema for a skill set
+export const skillSchema = {
+    type: Type.OBJECT,
+    properties: {
+        name: { type: Type.STRING, description: "Tên của bộ kỹ năng (ví dụ: 'Bát Môn Độn Giáp')." },
+        description: { type: Type.STRING, description: "Mô tả tổng quan về bộ kỹ năng này." },
+        abilities: {
+            type: Type.ARRAY,
+            description: "Danh sách các chiêu thức hoặc khả năng riêng lẻ trong bộ kỹ năng.",
+            items: abilitySchema
+        }
+    },
+    required: ['name', 'description', 'abilities']
+};
+
+
+// Schema for a single detailed character stat object (V2.0).
+export const characterStatSchema = {
+    type: Type.OBJECT,
+    properties: {
+        name: { 
+            type: Type.STRING, 
+            description: "Tên tường minh, duy nhất của trạng thái. Ví dụ: 'Gãy tay phải', 'Trúng độc nhẹ', 'Linh cảm nguy hiểm'." 
+        },
+        description: {
+            type: Type.STRING,
+            description: "Mô tả ngắn gọn về trạng thái. (Bị làm sao?). Ví dụ: 'Xương cẳng tay phải bị gãy do một cú đánh mạnh.'"
+        },
+        effect: {
+            type: Type.STRING,
+            description: "Mô tả ngắn gọn ảnh hưởng của trạng thái này đến nhân vật. (Ảnh hưởng như thế nào?). Ví dụ: 'Không thể sử dụng tay phải cho các hành động phức tạp, giảm 50% hiệu quả khi dùng vũ khí hai tay.'"
+        },
+        source: {
+            type: Type.STRING,
+            description: "Mô tả ngắn gọn nguồn gốc gây ra trạng thái này. (Do ai hoặc việc gì?). Ví dụ: 'Do Lính Gác gây ra trong cuộc ẩu đả.'"
+        },
+        cure: {
+            type: Type.STRING,
+            description: "Mô tả ngắn gọn cách chữa trị. (Cách chữa trị?). Nếu không có, ghi 'Không có'. Ví dụ: 'Cần nẹp lại và sử dụng thuốc chữa thương cao cấp. Tự hồi phục sau 10 lượt.'"
+        },
+        type: {
+            type: Type.STRING,
+            description: "Phân loại trạng thái để tô màu và phân nhóm trong UI.",
+            enum: ['GOOD', 'BAD', 'INJURY', 'NEUTRAL', 'SPECIAL', 'NSFW']
+        },
+        duration: {
+            type: Type.INTEGER,
+            description: "TÙY CHỌN: Số lượt tồn tại. Với các trạng thái INJURY/BAD, đây là 'thời gian ân hạn' trước khi nó tiến triển xấu đi. Bỏ trống nếu là vĩnh viễn."
+        }
+    },
+    required: ['name', 'description', 'effect', 'source', 'cure', 'type']
+};
+
+
+// A sub-schema for the payload of an NPC update, excluding creative text.
+export const npcUpdatePayloadCoreSchema = {
+    type: Type.OBJECT,
+    description: "Dữ liệu của NPC. Khi action là 'CREATE', payload phải chứa đầy đủ. Khi là 'UPDATE', chỉ chứa các trường thay đổi (bao gồm cả 'stats').",
+    properties: {
+        name: { type: Type.STRING, description: "Tên riêng của nhân vật. Tên phải phù hợp với bối cảnh và lai lịch nhân vật. AI sẽ tự quyết định phong cách tên (ví dụ: Anh, Nhật, Hán Việt...)." },
+        gender: { type: Type.STRING },
+        personality: { type: Type.STRING, description: "Tính cách cốt lõi của NPC. BẮT BUỘC phải có khi tạo mới ('CREATE'), và không được thay đổi khi cập nhật ('UPDATE')." },
+        relationship: { type: Type.STRING, description: "Mối quan hệ với người chơi." },
+        isProtected: { type: Type.BOOLEAN, description: "Trạng thái bảo vệ NPC khỏi bị xóa bởi AI. Bạn không được thay đổi giá trị này trừ khi được yêu cầu." },
+        stats: {
+            type: Type.ARRAY,
+            description: "Một mảng chứa TOÀN BỘ VÀ ĐẦY ĐỦ các trạng thái mà NPC NÊN CÓ sau khi lượt này kết thúc. Bất kỳ trạng thái nào tồn tại trước đó nhưng không có trong danh sách này sẽ bị coi là đã biến mất.",
+            items: characterStatSchema
+        }
+    }
+};
+
+// Unified schema for the Core Logic AI (Request 1)
+export const coreLogicSchema = {
+    type: Type.OBJECT,
+    properties: {
+        storyText: {
+            type: Type.STRING,
+            description: "Phần tiếp theo của câu chuyện, mô tả kết quả hành động của người chơi. Viết một cách lôi cuốn, văn học."
+        },
+        choices: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "Một mảng gồm chính xác 8 lựa chọn hành động tiếp theo cho người chơi."
+        },
+        playerStatUpdates: {
+            type: Type.ARRAY,
+            description: "Một mảng chứa TOÀN BỘ VÀ ĐẦY ĐỦ các trạng thái mà người chơi NÊN CÓ sau khi lượt này kết thúc. Bất kỳ trạng thái nào tồn tại trước đó nhưng không có trong danh sách này sẽ bị coi là đã biến mất.",
+            items: characterStatSchema
+        },
+        npcUpdates: {
+            type: Type.ARRAY,
+            description: "Một mảng các chỉ thị để quản lý thông tin logic của NPC (không bao gồm status và summary). Luôn tuân thủ Quy tắc Quản lý NPC.",
+            items: {
+                type: Type.OBJECT,
+                properties: {
+                    action: { type: Type.STRING, description: "Hành động cần thực hiện: 'CREATE', 'UPDATE', hoặc 'DELETE'." },
+                    id: { type: Type.STRING, description: "ID độc nhất, dạng snake_case, không dấu, viết thường, được tạo từ tên riêng. ID này là vĩnh viễn." },
+                    payload: npcUpdatePayloadCoreSchema
+                },
+                required: ['action', 'id']
+            }
+        },
+        playerSkills: {
+            type: Type.ARRAY,
+            description: "Một mảng các bộ kỹ năng của người chơi, được phân tích từ chuỗi văn bản 'Kỹ năng khởi đầu'. Chỉ được trả về trong lượt đầu tiên của game.",
+            items: skillSchema
+        },
+        newlyAcquiredSkill: {
+            ...skillSchema,
+            description: "QUAN TRỌNG: Nếu câu chuyện vừa viết tạo ra một cơ hội rõ ràng để người chơi học một kỹ năng mới (ví dụ: nhặt được bí kíp, được truyền thụ, lĩnh ngộ), hãy tạo một đối tượng kỹ năng đầy đủ (tên, mô tả, các chiêu thức ban đầu) và đặt nó vào đây. Nếu không, hãy BỎ QUA trường này.",
+        },
+        presentNpcIds: {
+            type: Type.ARRAY,
+            description: "QUAN TRỌNG: Một mảng các ID của TẤT CẢ NPC thực sự có mặt vật lý trong cảnh truyện vừa viết. KHÔNG bao gồm NPC chỉ được nhắc đến tên. Nếu không có NPC nào, trả về một mảng RỖNG.",
+            items: { type: Type.STRING }
+        }
+    },
+    required: ['storyText', 'choices', 'playerStatUpdates', 'npcUpdates', 'presentNpcIds']
+};
